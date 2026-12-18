@@ -72,7 +72,20 @@ def test_append_row_swallows_exception(mock_config, mock_gc):
 
     session = _make_session()
     # Must not raise
-    sheets_client.append_row(session, "Pro Plan", "LT", 0.59, 1750000000)
+    assert sheets_client.append_row(session, "Pro Plan", "LT", 0.59, 1750000000) is False
+
+
+@patch("sheets_client._gc")
+@patch("sheets_client.config")
+def test_append_row_returns_true_on_success(mock_config, mock_gc):
+    import sheets_client
+
+    mock_config.GOOGLE_SPREADSHEET_ID = "sheet_id"
+    mock_ws = MagicMock()
+    mock_ws.get_all_values.return_value = [["#"]]
+    mock_gc.open_by_key.return_value.worksheet.return_value = mock_ws
+
+    assert sheets_client.append_row(_make_session(), "Pro Plan", "LT", 0.59, 1750000000) is True
 
 
 @patch("sheets_client._gc")

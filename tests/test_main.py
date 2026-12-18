@@ -110,3 +110,31 @@ def test_poll_cycle_sheets_not_called_when_event_already_processed():
         main.run_poll_cycle(mock_state)
 
     mock_sheets.assert_not_called()
+
+
+def _run_cycle_with_sheets_result(append_result):
+    event = _make_event("evt_1", 1700000100)
+    mock_state = MagicMock()
+    mock_state.get_last_event_created.return_value = 1700000000
+    mock_state.is_processed.return_value = False
+
+    with patch("main.stripe_client.fetch_new_events", return_value=[event]), \
+         patch("main.stripe_client.fetch_product_name", return_value="Pro Plan"), \
+         patch("main.stripe_client.fetch_stripe_fee", return_value=0.59), \
+         patch("main.supabase_client.get_user", return_value=None), \
+         patch("main.supabase_client.get_purchase_country", return_value="LT"), \
+         patch("main.telegram_client.send_message"), \
+         patch("main.message_formatter.format_message", return_value="msg"), \
+         patch("main.sheets_client.append_row", return_value=append_result):
+        main.run_poll_cycle(mock_state)
+    return mock_state
+
+
+def test_poll_cycle_marks_sheets_exported_on_success():
+    mock_state = _run_cycle_with_sheets_result(True)
+    mock_state.mark_sheets_exported.assert_called_once_with("evt_1")
+
+
+def test_poll_cycle_does_not_mark_sheets_exported_on_failure():
+    mock_state = _run_cycle_with_sheets_result(False)
+    mock_state.mark_sheets_exported.assert_not_called()

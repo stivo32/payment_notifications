@@ -75,7 +75,8 @@ def append_row(
     country: str | None,
     stripe_fee: float | None,
     event_created: int,
-) -> None:
+) -> bool:
+    """Append one purchase row. Returns True on success, False if the write failed (error is logged)."""
     try:
         tab_name = datetime.fromtimestamp(event_created, tz=timezone.utc).strftime("%Y-%m")
         spreadsheet = _get_gc().open_by_key(config.GOOGLE_SPREADSHEET_ID)
@@ -100,8 +101,10 @@ def append_row(
             session.id,
             session.payment_intent or "",
         ])
+        return True
     except Exception:
         logger.error("Failed to append row to Google Sheets", exc_info=True)
+        return False
 
 
 def sync_summary_sheet(spreadsheet=None) -> None:

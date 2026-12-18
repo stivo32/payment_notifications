@@ -64,8 +64,10 @@ def main() -> None:
         print(f"  {event.id}  {ts}  {session.customer_email}  {session.amount_total/100:.2f}  {product_name}  {country}  fee={stripe_fee}")
 
         if not args.dry_run:
-            sheets_client.append_row(session, product_name, country, stripe_fee, event.created)
-            state.mark_sheets_exported(event.id)
+            if sheets_client.append_row(session, product_name, country, stripe_fee, event.created):
+                state.mark_sheets_exported(event.id)
+            else:
+                print(f"  FAIL {event.id} (Sheets write failed, will retry on next run)")
         written += 1
 
     if not args.dry_run and written > 0:

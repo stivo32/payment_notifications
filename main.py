@@ -42,7 +42,8 @@ def run_poll_cycle(state: State) -> None:
             product_name = stripe_client.fetch_product_name(price_id) if price_id else None
             stripe_fee = stripe_client.fetch_stripe_fee(session.payment_intent)
             country = supabase_client.get_purchase_country(session.id)
-            sheets_client.append_row(session, product_name, country, stripe_fee, event.created)
+            if sheets_client.append_row(session, product_name, country, stripe_fee, event.created):
+                state.mark_sheets_exported(event.id)
 
             logger.info("Processed event %s", event.id)
 
